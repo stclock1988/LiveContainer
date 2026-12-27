@@ -1,5 +1,9 @@
 # copy lc
-wget https://github.com/LiveContainer/dylibify/releases/download/1.0/dylibify
+# Build dylibify from source: the prebuilt 1.0 binary is arm64-only and
+# cannot run on Intel runners (it failed silently and shipped an IPA
+# without the SideStore binary).
+git clone --depth 1 https://github.com/LiveContainer/dylibify.git dylibify-src
+clang dylibify-src/main.m -framework Foundation -fobjc-arc -o dylibify
 chmod +x dylibify
 brew install ldid
 
@@ -50,6 +54,8 @@ mv ./tmp/Payload/SideStore.app ./Payload/LiveContainer.app/Frameworks/SideStoreA
 ./dylibify ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore.dylib
 rm ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore
 mv ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore.dylib ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore
+# Fail loudly instead of packaging an IPA without the SideStore binary.
+test -s ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore || { echo "ERROR: SideStore binary missing after dylibify"; exit 1; }
 ldid -S"" ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore
 cp ./.github/sidelc/LCAppInfo.plist ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/
 
